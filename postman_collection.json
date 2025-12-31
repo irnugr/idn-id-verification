@@ -1,0 +1,171 @@
+{
+	"info": {
+		"_postman_id": "idn-id-verification-api",
+		"name": "IDN ID Verification API",
+		"description": "Server-authoritative eKTP to selfie verification API. Designed for high-trust applications such as dating apps, fintech, and marketplaces.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "idn-id-verification"
+	},
+	"item": [
+		{
+			"name": "Verification",
+			"item": [
+				{
+					"name": "Verify Identity",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Verification completed\", function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property(\"status\");",
+									"    pm.expect(response).to.have.property(\"score\");",
+									"    pm.expect(response).to.have.property(\"reason\");",
+									"    pm.expect([\"PROCESSING\", \"VERIFIED\", \"RETRY\", \"FAILED\"]).to.include(response.status);",
+									"    ",
+									"    if (response.status === \"VERIFIED\") {",
+									"        pm.test(\"Verification passed\", function () {",
+									"            pm.expect(response.score).to.be.at.least(0.65);",
+									"        });",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{bearer_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "ektp_image",
+									"type": "file",
+									"src": [],
+									"description": "eKTP image file (JPEG, PNG) - Required"
+								},
+								{
+									"key": "frames",
+									"type": "file",
+									"src": [],
+									"description": "Selfie frame image file (JPEG, PNG) - At least one required"
+								},
+								{
+									"key": "frames",
+									"type": "file",
+									"src": [],
+									"description": "Additional selfie frame (optional, can add multiple for better accuracy)"
+								},
+								{
+									"key": "capture_metadata",
+									"value": "{\"timestamps\":[1234567890],\"motion_vectors\":[0.1,0.2],\"device_info\":{\"platform\":\"iOS\",\"os_version\":\"17.0\",\"app_version\":\"1.0.0\"}}",
+									"type": "text",
+									"description": "JSON string containing capture timing, motion vectors, and device metadata (optional)"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/verification/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"verification",
+								"verify"
+							]
+						},
+						"description": "Uploads eKTP image and selfie frames, processes verification synchronously, and returns the result immediately. This single endpoint replaces the previous multi-step flow (start session, upload eKTP, upload selfie, process, get result).\n\n**Required fields:**\n- `ektp_image`: eKTP image file\n- `frames`: At least one selfie frame (multiple frames recommended)\n\n**Optional fields:**\n- `capture_metadata`: JSON string with liveness metadata\n\n**Response:**\nReturns `VerificationResult` with:\n- `status`: PROCESSING, VERIFIED, RETRY, or FAILED\n- `score`: Similarity score (0.0-1.0)\n- `reason`: Human-readable explanation"
+					},
+					"response": []
+				}
+			],
+			"description": "Identity verification flow - single endpoint for complete verification"
+		},
+		{
+			"name": "Documentation",
+			"item": [
+				{
+					"name": "Get OpenAPI Specification",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api-doc/openapi.json",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api-doc",
+								"openapi.json"
+							]
+						},
+						"description": "Retrieves the OpenAPI 3.0 specification in JSON format. No authentication required."
+					},
+					"response": []
+				},
+				{
+					"name": "Swagger UI",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/swagger-ui",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"swagger-ui"
+							]
+						},
+						"description": "Access the interactive Swagger UI for API exploration. No authentication required."
+					},
+					"response": []
+				}
+			],
+			"description": "API documentation endpoints (no authentication required)"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "bearer_token",
+			"value": "test-token",
+			"type": "string",
+			"description": "Bearer token for authentication. For testing, any non-empty string works. Update this for production JWT tokens."
+		}
+	]
+}

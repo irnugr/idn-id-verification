@@ -1,0 +1,201 @@
+openapi: 3.0.3
+
+info:
+  title: Identity Verification API
+  description: >
+    Server-authoritative eKTP to selfie verification API.
+    Designed for high-trust applications such as dating apps,
+    fintech, and marketplaces.
+  version: 1.0.0
+
+servers:
+  - url: https://api.yourapp.com
+    description: Production
+  - url: https://staging-api.yourapp.com
+    description: Staging
+
+tags:
+  - name: Verification
+    description: Identity verification flow
+  - name: Internal
+    description: Internal system endpoints
+
+security:
+  - BearerAuth: []
+
+paths:
+
+  /verification/start:
+    post:
+      tags: [Verification]
+      summary: Start a verification session
+      description: >
+        Creates a new time-bound verification session.
+        The client must upload eKTP and selfie images
+        using the returned session_id.
+      responses:
+        "200":
+          description: Verification session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartVerificationResponse"
+
+  /verification/{session_id}/ektp:
+    post:
+      tags: [Verification]
+      summary: Upload eKTP image
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - ektp_image
+              properties:
+                ektp_image:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: eKTP uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResponse"
+        "400":
+          description: Invalid or unreadable eKTP image
+
+  /verification/{session_id}/selfie:
+    post:
+      tags: [Verification]
+      summary: Upload selfie frames with liveness metadata
+      description: >
+        Uploads multiple selfie frames captured during
+        a guided liveness session.
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - frames
+              properties:
+                frames:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                capture_metadata:
+                  type: string
+                  description: >
+                    JSON string containing capture timing,
+                    motion vectors, and device metadata.
+      responses:
+        "200":
+          description: Selfie uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResponse"
+        "400":
+          description: Invalid selfie capture
+
+  /verification/{session_id}/result:
+    get:
+      tags: [Verification]
+      summary: Get verification result
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResult"
+        "404":
+          description: Session not found
+
+  /internal/verification/{session_id}/process:
+    post:
+      tags: [Internal]
+      summary: Trigger verification processing
+      description: >
+        Internal endpoint to start face matching and
+        decision logic asynchronously.
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Processing started
+
+components:
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    StartVerificationResponse:
+      type: object
+      properties:
+        session_id:
+          type: string
+          example: "verif_9f82a1b3"
+        expires_at:
+          type: string
+          format: date-time
+          example: "2025-09-01T12:00:00Z"
+
+    UploadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+
+    VerificationResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PROCESSING
+            - VERIFIED
+            - RETRY
+            - FAILED
+          example: VERIFIED
+        score:
+          type: number
+          format: float
+          example: 0.71
+        reason:
+          type: string
+          example: Face similarity above acceptance threshold
+

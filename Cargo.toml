@@ -1,0 +1,57 @@
+[package]
+name = "idn-id-verification"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["multipart", "macros", "json"] }
+multer = "3.1"
+tokio = { version = "1", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Image processing
+image = "0.24"
+imageproc = "0.23"
+
+# Face recognition (CPU-only)
+# Note: For production, integrate ONNX Runtime with face recognition models
+# ort = { version = "2.0.0-rc.10", default-features = false, features = ["cpu"] }
+
+# JWT authentication
+jsonwebtoken = "9.2"
+chrono = { version = "0.4", features = ["serde"] }
+
+# Session management
+uuid = { version = "1.0", features = ["v4", "serde"] }
+dashmap = "5.5"
+
+# Async runtime
+futures = "0.3"
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Configuration
+config = "0.14"
+
+# HTTP client for downloading models (if needed)
+reqwest = { version = "0.11", features = ["blocking"] }
+
+# Base64 encoding
+base64 = "0.22"
+
+# Time handling
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
+
+[dev-dependencies]
+tokio-test = "0.4"
+
